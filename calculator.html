@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f5f5f3; display: flex; justify-content: center; align-items: center; min-height: 100vh; font-family: 'DM Sans', sans-serif; }
+    .calc { background: #ffffff; border: 0.5px solid rgba(0,0,0,0.15); border-radius: 16px; width: 300px; overflow: hidden; box-shadow: 0 4px 24px rgba(0,0,0,0.08); }
+    .display { padding: 1.5rem 1.25rem 1rem; min-height: 90px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-end; border-bottom: 0.5px solid rgba(0,0,0,0.1); }
+    .expr { font-family: 'DM Mono', monospace; font-size: 13px; color: #888; min-height: 18px; margin-bottom: 4px; letter-spacing: 0.02em; }
+    .main-display { font-family: 'DM Mono', monospace; font-size: 36px; font-weight: 300; color: #1a1a1a; letter-spacing: -0.02em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+    .btns { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .btn { height: 64px; border: none; border-right: 0.5px solid rgba(0,0,0,0.1); border-bottom: 0.5px solid rgba(0,0,0,0.1); background: #ffffff; color: #1a1a1a; font-family: 'DM Sans', sans-serif; font-size: 16px; font-weight: 400; cursor: pointer; transition: background 0.1s; display: flex; align-items: center; justify-content: center; }
+    .btn:nth-child(4n) { border-right: none; }
+    .btn:nth-last-child(-n+4) { border-bottom: none; }
+    .btn:hover { background: #f5f5f3; }
+    .btn:active { background: #ebebea; transform: scale(0.97); }
+    .btn.op { color: #185FA5; font-weight: 500; }
+    .btn.util { color: #5a5a58; font-size: 14px; }
+    .btn.eq { background: #e6f1fb; color: #185FA5; font-weight: 500; font-size: 20px; }
+    .btn.eq:hover { background: #d0e6f8; }
+    .btn.zero { grid-column: span 2; }
+    .btn.neg { font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="calc">
+    <div class="display">
+      <div class="expr" id="expr"></div>
+      <div class="main-display" id="disp">0</div>
+    </div>
+    <div class="btns">
+      <button class="btn util" data-a="clear">AC</button>
+      <button class="btn util neg" data-a="neg">+/−</button>
+      <button class="btn util" data-a="pct">%</button>
+      <button class="btn op" data-a="op" data-v="÷">÷</button>
+
+      <button class="btn" data-a="num" data-v="7">7</button>
+      <button class="btn" data-a="num" data-v="8">8</button>
+      <button class="btn" data-a="num" data-v="9">9</button>
+      <button class="btn op" data-a="op" data-v="×">×</button>
+
+      <button class="btn" data-a="num" data-v="4">4</button>
+      <button class="btn" data-a="num" data-v="5">5</button>
+      <button class="btn" data-a="num" data-v="6">6</button>
+      <button class="btn op" data-a="op" data-v="−">−</button>
+
+      <button class="btn" data-a="num" data-v="1">1</button>
+      <button class="btn" data-a="num" data-v="2">2</button>
+      <button class="btn" data-a="num" data-v="3">3</button>
+      <button class="btn op" data-a="op" data-v="+">+</button>
+
+      <button class="btn zero" data-a="num" data-v="0">0</button>
+      <button class="btn" data-a="dot">.</button>
+      <button class="btn eq" data-a="eq">=</button>
+    </div>
+  </div>
+
+  <script>
+    let cur = '0', prev = null, op = null, justCalc = false;
+
+    const disp = document.getElementById('disp');
+    const expr = document.getElementById('expr');
+
+    function fmt(n) {
+      let s = parseFloat(n.toPrecision(10)).toString();
+      if (s.length > 12) s = parseFloat(n.toPrecision(7)).toString();
+      return s;
+    }
+
+    function update() {
+      disp.textContent = cur.length > 12 ? cur.slice(0, 12) : cur;
+    }
+
+    function compute() {
+      let a = parseFloat(prev), b = parseFloat(cur), r;
+      if (op === '+') r = a + b;
+      else if (op === '−') r = a - b;
+      else if (op === '×') r = a * b;
+      else if (op === '÷') r = b !== 0 ? a / b : 'Error';
+      return r;
+    }
+
+    document.querySelectorAll('.btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const a = btn.dataset.a, v = btn.dataset.v;
+
+        if (a === 'clear') {
+          cur = '0'; prev = null; op = null; justCalc = false;
+          expr.textContent = '';
+        }
+        else if (a === 'num') {
+          if (justCalc) { cur = v; justCalc = false; }
+          else cur = (cur === '0' && v !== '.') ? v : (cur === '-0' ? '-' + v : cur + v);
+          if (cur.length > 12) cur = cur.slice(0, 12);
+        }
+        else if (a === 'dot') {
+          if (justCalc) { cur = '0.'; justCalc = false; }
+          else if (!cur.includes('.')) cur += '.';
+        }
+        else if (a === 'neg') {
+          if (cur !== '0') cur = cur.startsWith('-') ? cur.slice(1) : '-' + cur;
+        }
+        else if (a === 'pct') {
+          cur = fmt(parseFloat(cur) / 100);
+        }
+        else if (a === 'op') {
+          if (op && !justCalc) {
+            let r = compute();
+            if (r === 'Error') { cur = 'Error'; prev = null; op = null; update(); return; }
+            cur = fmt(r);
+          }
+          prev = cur; op = v; justCalc = true;
+          expr.textContent = cur + ' ' + v;
+        }
+        else if (a === 'eq') {
+          if (op && prev !== null) {
+            expr.textContent = prev + ' ' + op + ' ' + cur + ' =';
+            let r = compute();
+            cur = r === 'Error' ? 'Error' : fmt(r);
+            prev = null; op = null; justCalc = true;
+          }
+        }
+        update();
+      });
+    });
+
+    document.addEventListener('keydown', e => {
+      const digits = ['0','1','2','3','4','5','6','7','8','9'];
+      if (digits.includes(e.key)) document.querySelector(`[data-v="${e.key}"]`)?.click();
+      else if (e.key === '.') document.querySelector('[data-a="dot"]')?.click();
+      else if (e.key === '+') document.querySelector('[data-v="+"]')?.click();
+      else if (e.key === '-') document.querySelector('[data-v="−"]')?.click();
+      else if (e.key === '*') document.querySelector('[data-v="×"]')?.click();
+      else if (e.key === '/') { e.preventDefault(); document.querySelector('[data-v="÷"]')?.click(); }
+      else if (e.key === 'Enter' || e.key === '=') document.querySelector('[data-a="eq"]')?.click();
+      else if (e.key === 'Escape') document.querySelector('[data-a="clear"]')?.click();
+      else if (e.key === 'Backspace') {
+        if (cur.length > 1 && cur !== 'Error') cur = cur.slice(0, -1);
+        else cur = '0';
+        update();
+      }
+    });
+  </script>
+</body>
+</html>
